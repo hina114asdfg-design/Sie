@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>イオン・沈殿の色 暗記アプリ</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #18202c;
+      --muted: #5c687a;
+      --line: #dde3ec;
+      --accent: #1d4ed8;
+      --accent-soft: #e8efff;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --ng: #b91c1c;
+      --ng-soft: #fee2e2;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 20px 16px 56px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: 0.02em;
+    }
+    .stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+    }
+    .pill {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-weight: 600;
+    }
+    .pill.ok { color: var(--ok); border-color: #bbf7d0; background: var(--ok-soft); }
+    .pill.ng { color: var(--ng); border-color: #fecaca; background: var(--ng-soft); }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .row + .row { margin-top: 10px; }
+    .label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 700;
+      margin-right: 4px;
+    }
+    button {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.ok-btn {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #fff;
+    }
+    button.ng-btn {
+      background: var(--ng);
+      border-color: var(--ng);
+      color: #fff;
+    }
+    select {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .study-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 28px 20px;
+      min-height: 250px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    }
+    .meta-top {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #eef2f7;
+      color: #334155;
+    }
+    .badge.mastered { background: var(--ok-soft); color: var(--ok); }
+    .badge.learning { background: var(--ng-soft); color: var(--ng); }
+    .formula {
+      font-size: clamp(1.8rem, 5vw, 2.7rem);
+      font-weight: 800;
+      margin: 12px 0 6px;
+    }
+    .answer {
+      font-size: clamp(1.4rem, 4vw, 2rem);
+      font-weight: 800;
+      color: var(--accent);
+      margin-top: 8px;
+    }
+    .note {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      max-width: 540px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .sub-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+      width: 100%;
+    }
+    @media (max-width: 560px) {
+      .choices { grid-template-columns: 1fr; }
+    }
+    .choice {
+      text-align: left;
+      padding: 14px;
+      font-size: 1rem;
+    }
+    .choice.correct {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+    .choice.wrong {
+      background: var(--ng-soft);
+      border-color: var(--ng);
+      color: var(--ng);
+    }
+    .io-area {
+      width: 100%;
+      min-height: 76px;
+      margin-top: 8px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+    }
+    details { margin-top: 14px; }
+    summary { cursor: pointer; font-size: 0.85rem; color: var(--muted); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>イオン・沈殿の色 暗記アプリ</h1>
+      <div class="stats" id="stats"></div>
+    </header>
+
+    <section class="panel">
+      <div class="row">
+        <span class="label">モード</span>
+        <button id="modeFlash" class="active" type="button">単語帳</button>
+        <button id="modeQuiz" type="button">4択クイズ</button>
+        <span class="label" style="margin-left:8px;">出題範囲</span>
+        <select id="statusFilter" aria-label="出題範囲">
+          <option value="all">すべて</option>
+          <option value="unmastered">覚えてない・未回答のみ</option>
+          <option value="mastered">覚えたのみ</option>
+        </select>
+      </div>
+      <div class="row" id="categoryButtons"></div>
+    </section>
+
+    <main id="stage"></main>
+
+    <details class="panel">
+      <summary>学習データのバックアップ（別端末へ移す場合）</summary>
+      <div class="row" style="margin-top:8px;">
+        <button id="exportBtn" type="button">書き出し</button>
+        <button id="importBtn" type="button">読み込み</button>
+        <button id="resetBtn" type="button">記録リセット</button>
+      </div>
+      <textarea id="ioBox" class="io-area" placeholder="書き出しJSONがここに表示されます。別端末で貼り付けて「読み込み」を押してください。"></textarea>
+    </details>
+  </div>
+
+  <script>
+    const CARDS = [
+      { id: "ion-fe2", cat: "水溶液中のイオン", formula: "Fe²⁺", name: "鉄(Ⅱ)イオン", color: "淡緑", note: "右記以外のイオンは、ほとんどが無色です。" },
+      { id: "ion-fe3", cat: "水溶液中のイオン", formula: "Fe³⁺", name: "鉄(Ⅲ)イオン", color: "黄褐", note: "" },
+      { id: "ion-cu2", cat: "水溶液中のイオン", formula: "Cu²⁺", name: "銅(Ⅱ)イオン", color: "青", note: "" },
+      { id: "ion-cr3", cat: "水溶液中のイオン", formula: "Cr³⁺", name: "クロム(Ⅲ)イオン", color: "緑", note: "" },
+      { id: "ion-mn2", cat: "水溶液中のイオン", formula: "Mn²⁺", name: "マンガン(Ⅱ)イオン", color: "淡桃", note: "" },
+      { id: "ion-ni2", cat: "水溶液中のイオン", formula: "Ni²⁺", name: "ニッケル(Ⅱ)イオン", color: "緑", note: "" },
+      { id: "ion-cro4", cat: "水溶液中のイオン", formula: "CrO₄²⁻", name: "クロム酸イオン", color: "黄", note: "" },
+      { id: "ion-cr2o7", cat: "水溶液中のイオン", formula: "Cr₂O₇²⁻", name: "二クロム酸イオン", color: "赤橙", note: "" },
+      { id: "ion-mno4", cat: "水溶液中のイオン", formula: "MnO₄⁻", name: "過マンガン酸イオン", color: "赤紫", note: "" },
+      { id: "ion-cunh3", cat: "水溶液中のイオン", formula: "[Cu(NH₃)₄]²⁺", name: "テトラアンミン銅(Ⅱ)イオン", color: "深青", note: "" },
+      { id: "ion-ninh3", cat: "水溶液中のイオン", formula: "[Ni(NH₃)₆]²⁺", name: "ヘキサアンミンニッケル(Ⅱ)イオン", color: "青紫", note: "" },
+
+      { id: "cl-ag", cat: "塩化物", formula: "AgCl", name: "塩化銀", color: "白", note: "Cl⁻の沈殿" },
+      { id: "cl-pb", cat: "塩化物", formula: "PbCl₂", name: "塩化鉛(Ⅱ)", color: "白", note: "Cl⁻の沈殿" },
+
+      { id: "so4-ca", cat: "硫酸塩", formula: "CaSO₄", name: "硫酸カルシウム", color: "白", note: "SO₄²⁻の沈殿" },
+      { id: "so4-ba", cat: "硫酸塩", formula: "BaSO₄", name: "硫酸バリウム", color: "白", note: "SO₄²⁻の沈殿" },
+      { id: "so4-pb", cat: "硫酸塩", formula: "PbSO₄", name: "硫酸鉛(Ⅱ)", color: "白", note: "SO₄²⁻の沈殿" },
+
+      { id: "co3-ca", cat: "炭酸塩", formula: "CaCO₃", name: "炭酸カルシウム", color: "白", note: "CO₃²⁻の沈殿" },
+      { id: "co3-ba", cat: "炭酸塩", formula: "BaCO₃", name: "炭酸バリウム", color: "白", note: "CO₃²⁻の沈殿" },
+
+      { id: "cro4-ba", cat: "クロム酸塩", formula: "BaCrO₄", name: "クロム酸バリウム", color: "黄", note: "CrO₄²⁻の沈殿" },
+      { id: "cro4-pb", cat: "クロム酸塩", formula: "PbCrO₄", name: "クロム酸鉛(Ⅱ)", color: "黄", note: "CrO₄²⁻の沈殿" },
+      { id: "cro4-ag", cat: "クロム酸塩", formula: "Ag₂CrO₄", name: "クロム酸銀(Ⅰ)", color: "赤褐", note: "CrO₄²⁻の沈殿" },
+
+      { id: "oh-fe2", cat: "水酸化物", formula: "Fe(OH)₂", name: "水酸化鉄(Ⅱ)", color: "緑白", note: "一般に典型元素の水酸化物は白。Zn(OH)₂も白。" },
+      { id: "oh-fe3", cat: "水酸化物", formula: "Fe(OH)₃", name: "水酸化鉄(Ⅲ)", color: "赤褐", note: "一般に典型元素の水酸化物は白。Zn(OH)₂も白。" },
+      { id: "oh-cu2", cat: "水酸化物", formula: "Cu(OH)₂", name: "水酸化銅(Ⅱ)", color: "青白", note: "一般に典型元素の水酸化物は白。Zn(OH)₂も白。" },
+      { id: "oh-ni2", cat: "水酸化物", formula: "Ni(OH)₂", name: "水酸化ニッケル(Ⅱ)", color: "緑", note: "一般に典型元素の水酸化物は白。Zn(OH)₂も白。" },
+
+      { id: "o-cuo", cat: "酸化物", formula: "CuO", name: "酸化銅(Ⅱ)", color: "黒", note: "Ag₂OとHgO以外は沈殿として扱うことが多い。" },
+      { id: "o-cu2o", cat: "酸化物", formula: "Cu₂O", name: "酸化銅(Ⅰ)", color: "赤", note: "" },
+      { id: "o-ago", cat: "酸化物", formula: "Ag₂O", name: "酸化銀(Ⅰ)", color: "褐", note: "" },
+      { id: "o-mno2", cat: "酸化物", formula: "MnO₂", name: "酸化マンガン(Ⅳ)", color: "黒", note: "" },
+      { id: "o-fe3o4", cat: "酸化物", formula: "Fe₃O₄", name: "四酸化三鉄", color: "黒", note: "" },
+      { id: "o-fe2o3", cat: "酸化物", formula: "Fe₂O₃", name: "酸化鉄(Ⅲ)", color: "赤褐", note: "" },
+      { id: "o-zno", cat: "酸化物", formula: "ZnO", name: "酸化亜鉛", color: "白", note: "" },
+      { id: "o-hgo", cat: "酸化物", formula: "HgO", name: "酸化水銀(Ⅱ)", color: "黄", note: "" },
+
+      { id: "s-zns", cat: "硫化物", formula: "ZnS", name: "硫化亜鉛", color: "白", note: "一般に黒。" },
+      { id: "s-mns", cat: "硫化物", formula: "MnS", name: "硫化マンガン(Ⅱ)", color: "淡桃", note: "一般に黒。" },
+      { id: "s-sns", cat: "硫化物", formula: "SnS", name: "硫化スズ(Ⅱ)", color: "黒〜褐", note: "一般に黒。" },
+      { id: "s-cds", cat: "硫化物", formula: "CdS", name: "硫化カドミウム", color: "黄", note: "一般に黒。" }
+    ];
+
+    const STORAGE_KEY = "chem_ion_flash_v1";
+    const CATEGORIES = ["すべて", ...Array.from(new Set(CARDS.map(c => c.cat)))];
+    const ALL_COLORS = Array.from(new Set(CARDS.map(c => c.color)));
+
+    let progress = loadProgress();
+    let mode = "flash"; // "flash" | "quiz"
+    let category = "すべて";
+    let statusFilter = "all"; // "all" | "unmastered" | "mastered"
+    let index = 0;
+    let revealed = false;
+    let historyStack = [];
+    let quizChoices = [];
+    let quizPicked = null;
+
+    function loadProgress() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+    function saveProgress() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    }
+
+    function getDeck() {
+      return CARDS.filter(c => {
+        const catOk = category === "すべて" || c.cat === category;
+        const st = progress[c.id] || "none";
+        const stOk =
+          statusFilter === "all" ||
+          (statusFilter === "unmastered" && st !== "mastered") ||
+          (statusFilter === "mastered" && st === "mastered");
+        return catOk && stOk;
+      });
+    }
+
+    function buildQuizChoices(target) {
+      const pool = ALL_COLORS.filter(col => col !== target.color);
+      const distractors = [];
+      const copy = [...pool];
+      while (distractors.length < 3 && copy.length > 0) {
+        const i = Math.floor(Math.random() * copy.length);
+        distractors.push(copy.splice(i, 1)[0]);
+      }
+      const opts = [target.color, ...distractors];
+      for (let i = opts.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [opts[i], opts[j]] = [opts[j], opts[i]];
+      }
+      return opts;
+    }
+
+    function ensureQuizReady(deck) {
+      const card = deck[index % deck.length];
+      if (!card) return;
+      if (quizChoices.length !== 4 || !quizChoices.includes(card.color)) {
+        quizChoices = buildQuizChoices(card);
+        quizPicked = null;
+      }
+    }
+
+    function renderStats() {
+      const masteredCount = CARDS.filter(c => progress[c.id] === "mastered").length;
+      const learningCount = CARDS.filter(c => progress[c.id] === "learning").length;
+      document.getElementById("stats").innerHTML = `
+        <span class="pill ok">覚えた ${masteredCount}</span>
+        <span class="pill ng">覚えてない ${learningCount}</span>
+        <span class="pill">全 ${CARDS.length}</span>
+      `;
+    }
+
+    function renderCategories() {
+      const el = document.getElementById("categoryButtons");
+      el.innerHTML = `<span class="label">項目</span>` + CATEGORIES.map(cat =>
+        `<button type="button" class="cat-btn ${cat === category ? "active" : ""}" data-cat="${cat}">${cat}</button>`
+      ).join("");
+      el.querySelectorAll(".cat-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          category = btn.dataset.cat;
+          index = 0;
+          revealed = false;
+          quizChoices = [];
+          quizPicked = null;
+          render();
+        });
+      });
+    }
+
+    function markAndAdvance(card, nextStatus) {
+      historyStack.push({
+        mode,
+        index,
+        cardId: card.id,
+        prevStatus: progress[card.id] ?? null,
+        quizChoices: [...quizChoices],
+        quizPicked
+      });
+      progress[card.id] = nextStatus;
+      saveProgress();
+
+      const nextDeck = getDeck();
+      if (nextDeck.length === 0) {
+        index = 0;
+      } else {
+        index = (index + 1) % nextDeck.length;
+      }
+      revealed = false;
+      quizChoices = [];
+      quizPicked = null;
+      render();
+    }
+
+    function undoLast() {
+      const prev = historyStack.pop();
+      if (!prev) return;
+      if (prev.prevStatus === null) {
+        delete progress[prev.cardId];
+      } else {
+        progress[prev.cardId] = prev.prevStatus;
+      }
+      saveProgress();
+      mode = prev.mode;
+      index = prev.index;
+      quizChoices = prev.quizChoices || [];
+      quizPicked = prev.quizPicked ?? null;
+      revealed = mode === "flash";
+      syncModeButtons();
+      render();
+    }
+
+    function syncModeButtons() {
+      document.getElementById("modeFlash").classList.toggle("active", mode === "flash");
+      document.getElementById("modeQuiz").classList.toggle("active", mode === "quiz");
+    }
+
+    function renderStage() {
+      const deck = getDeck();
+      const stage = document.getElementById("stage");
+      if (deck.length === 0) {
+        stage.innerHTML = `
+          <div class="panel" style="text-align:center; padding:32px;">
+            <p>この条件に合うカードはありません。</p>
+            <button type="button" id="showAllBtn">「すべて」に戻す</button>
+          </div>`;
+        document.getElementById("showAllBtn")?.addEventListener("click", () => {
+          statusFilter = "all";
+          category = "すべて";
+          document.getElementById("statusFilter").value = "all";
+          index = 0;
+          render();
+        });
+        return;
+      }
+
+      if (index >= deck.length) index = 0;
+      const card = deck[index];
+      const st = progress[card.id];
+      const badgeHtml = st === "mastered"
+        ? `<span class="badge mastered">覚えた</span>`
+        : st === "learning"
+        ? `<span class="badge learning">覚えてない</span>`
+        : `<span class="badge">未確認</span>`;
+
+      if (mode === "flash") {
+        stage.innerHTML = `
+          <div class="study-card" id="cardBox">
+            <div class="meta-top">
+              <span>${card.cat}（${index + 1} / ${deck.length}）</span>
+              ${badgeHtml}
+            </div>
+            <div class="formula">${card.formula}</div>
+            <div class="note">${card.name}</div>
+            ${revealed ? `<div class="answer">色：${card.color}</div>` : `<div class="note">タップして色を表示</div>`}
+            ${revealed && card.note ? `<div class="note">${card.note}</div>` : ""}
+          </div>
+          <div class="controls">
+            <button type="button" id="undoBtn" ${historyStack.length === 0 ? "disabled" : ""}>1つ戻る</button>
+            <button type="button" class="ng-btn" id="ngBtn">覚えてない</button>
+            <button type="button" class="ok-btn" id="okBtn">覚えた</button>
+          </div>
+          <div class="sub-controls">
+            <button type="button" id="flipBtn">${revealed ? "表面に戻す" : "答えを見る"}</button>
+            <button type="button" id="skipBtn">次へ（記録なし）</button>
+          </div>
+        `;
+        document.getElementById("cardBox").addEventListener("click", () => { revealed = !revealed; renderStage(); });
+        document.getElementById("flipBtn").addEventListener("click", () => { revealed = !revealed; renderStage(); });
+        document.getElementById("undoBtn").addEventListener("click", undoLast);
+        document.getElementById("ngBtn").addEventListener("click", () => markAndAdvance(card, "learning"));
+        document.getElementById("okBtn").addEventListener("click", () => markAndAdvance(card, "mastered"));
+        document.getElementById("skipBtn").addEventListener("click", () => {
+          index = (index + 1) % deck.length;
+          revealed = false;
+          renderStage();
+        });
+      } else {
+        ensureQuizReady(deck);
+        const answered = quizPicked !== null;
+        stage.innerHTML = `
+          <div class="panel">
+            <div class="meta-top" style="position:static; margin-bottom:8px;">
+              <span>${card.cat}（${index + 1} / ${deck.length}）</span>
+              ${badgeHtml}
+            </div>
+            <div style="text-align:center;">
+              <div class="formula">${card.formula}</div>
+              <div class="note">${card.name} の色どれ？</div>
+            </div>
+            <div class="choices">
+              ${quizChoices.map(opt => {
+                let cls = "choice";
+                if (answered) {
+                  if (opt === card.color) cls += " correct";
+                  else if (opt === quizPicked) cls += " wrong";
+                }
+                return `<button type="button" class="${cls}" data-opt="${opt}" ${answered ? "disabled" : ""}>${opt}</button>`;
+              }).join("")}
+            </div>
+            ${answered ? `<div class="note" style="margin-top:12px;">${quizPicked === card.color ? "正解！" : `不正解（正解：${card.color}）`} ${card.note}</div>` : ""}
+            <div class="controls">
+              <button type="button" id="undoBtn" ${historyStack.length === 0 ? "disabled" : ""}>1つ戻る</button>
+              <button type="button" class="ng-btn" id="quizNg">覚えてない</button>
+              <button type="button" class="ok-btn" id="quizOk">覚えた</button>
+            </div>
+          </div>
+        `;
+        stage.querySelectorAll(".choice").forEach(btn => {
+          btn.addEventListener("click", () => {
+            quizPicked = btn.dataset.opt;
+            if (quizPicked === card.color) {
+              progress[card.id] = "mastered";
+            } else {
+              progress[card.id] = "learning";
+            }
+            saveProgress();
+            renderStats();
+            renderStage();
+          });
+        });
+        document.getElementById("undoBtn").addEventListener("click", undoLast);
+        document.getElementById("quizNg").addEventListener("click", () => markAndAdvance(card, "learning"));
+        document.getElementById("quizOk").addEventListener("click", () => markAndAdvance(card, "mastered"));
+      }
+    }
+
+    function render() {
+      renderStats();
+      renderCategories();
+      renderStage();
+    }
+
+    document.getElementById("modeFlash").addEventListener("click", () => {
+      mode = "flash";
+      revealed = false;
+      syncModeButtons();
+      renderStage();
+    });
+    document.getElementById("modeQuiz").addEventListener("click", () => {
+      mode = "quiz";
+      quizChoices = [];
+      quizPicked = null;
+      syncModeButtons();
+      renderStage();
+    });
+    document.getElementById("statusFilter").addEventListener("change", e => {
+      statusFilter = e.target.value;
+      index = 0;
+      revealed = false;
+      quizChoices = [];
+      quizPicked = null;
+      renderStage();
+    });
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      document.getElementById("ioBox").value = JSON.stringify(progress);
+    });
+    document.getElementById("importBtn").addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse(document.getElementById("ioBox").value);
+        if (parsed && typeof parsed === "object") {
+          progress = parsed;
+          saveProgress();
+          historyStack = [];
+          render();
+        }
+      } catch {
+        alert("JSONの形式が正しくありません。");
+      }
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("「覚えた / 覚えてない」の記録をすべて消去しますか？")) return;
+      progress = {};
+      historyStack = [];
+      saveProgress();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
